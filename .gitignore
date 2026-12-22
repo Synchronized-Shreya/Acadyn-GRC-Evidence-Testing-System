@@ -44,3 +44,13 @@ desktop.ini
 
 # Test evidence
 test-evidence.pdf
+# Local testing files
+/backend/audit-security-test.pdf
+/backend/check-db.js
+/backend/checkUser.js
+/backend/test-create-audit.js
+/backend/test-evidence-review.js
+/backend/test-evidence.txt
+/backend/test-status.js
+/backend/test-upload.js
+/backend/test-user.js
