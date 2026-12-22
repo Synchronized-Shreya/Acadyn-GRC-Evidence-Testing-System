@@ -191,6 +191,31 @@ MCA Student | GRC & Cybersecurity Enthusiast
 
 GitHub: [Synchronized-Shreya](https://github.com/Synchronized-Shreya)
 
+
+## Application Screenshots
+
+### 1. Dashboard
+![Acadyn GRC Dashboard](documentation/Screenshots/1_Dashboard.png)
+
+### 2. Compliance Management
+![Compliance Management](documentation/Screenshots/2_Compliance_Management.png)
+
+### 3. Evidence Management
+![Evidence Management](documentation/Screenshots/3_Evidence_Management.png)
+
+### 4. Evidence Testing
+![Evidence Testing](documentation/Screenshots/4_Evidence_Testing.png)
+
+### 5. Audit Management
+![Audit Management](documentation/Screenshots/5_Audit_Management.png)
+
+### 6. Audit Reports
+![Audit Reports](documentation/Screenshots/6_Audit_Reports.png)
+
+### 7. Activity Logs
+![Activity Logs](documentation/Screenshots/7_Activity_Logs.png)
+
+
 ---
 
 *Built as a practical project to explore the intersection of Governance, Risk, Compliance, and cybersecurity technology.*
