@@ -1,0 +1,107 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// 1. Users and Roles
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("ANALYST")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  uploadedEvidence Evidence[]    @relation("EvidenceUploader")
+  conductedAudits  Audit[]       @relation("AuditOwner")
+  reviewedTests    EvidenceTest[] @relation("TestReviewer")
+  auditLogs        AuditLog[]
+}
+
+// 2. ISO 27001 Controls
+model Control {
+  id                   String   @id @default(cuid())
+  controlNumber        String   @unique
+  title                String
+  description          String
+  domain               String
+  implementationStatus String   @default("NOT_ASSESSED")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  evidence Evidence[]
+}
+
+// 3. Evidence Management
+model Evidence {
+  id           String   @id @default(cuid())
+  fileName     String
+  originalName String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  description  String?
+  status       String   @default("SUBMITTED")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  controlId String
+  control   Control @relation(fields: [controlId], references: [id])
+
+  uploadedById String
+  uploadedBy   User @relation("EvidenceUploader", fields: [uploadedById], references: [id])
+
+  tests EvidenceTest[]
+}
+
+// 4. Evidence Testing
+model EvidenceTest {
+  id        String   @id @default(cuid())
+  result    String   @default("NEEDS_REVIEW")
+  comments  String?
+  testedAt  DateTime @default(now())
+
+  evidenceId String
+  evidence   Evidence @relation(fields: [evidenceId], references: [id])
+
+  reviewerId String
+  reviewer   User @relation("TestReviewer", fields: [reviewerId], references: [id])
+
+  auditId String?
+  audit   Audit? @relation(fields: [auditId], references: [id])
+}
+
+// 5. Audit Management
+model Audit {
+  id        String   @id @default(cuid())
+  title     String
+  scope     String?
+  status    String   @default("PLANNED")
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+
+  auditorId String
+  auditor   User @relation("AuditOwner", fields: [auditorId], references: [id])
+
+  tests EvidenceTest[]
+}
+
+// 6. Audit Logs
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User @relation(fields: [userId], references: [id])
+}
