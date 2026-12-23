@@ -54,3 +54,8 @@ test-evidence.pdf
 /backend/test-status.js
 /backend/test-upload.js
 /backend/test-user.js
+
+
+# Local Postman workspace files
+.postman/
+postman/globals/workspace.globals.yaml
