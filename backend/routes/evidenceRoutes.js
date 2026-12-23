@@ -5,9 +5,11 @@ import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
+import PDFDocument from "pdfkit";
 
 import prisma from "../prisma.js";
 import authMiddleware from "../middleware/authMiddleware.js";
+import generateEvidenceReportTemplate from "../pdf-templates/evidenceReportTemplate.js";
 
 const router = express.Router();
 
@@ -63,6 +65,10 @@ const upload = multer({
         fieldSize: 2048
     }
 });
+
+// ==========================================
+// UPLOAD EVIDENCE
+// ==========================================
 
 router.post(
     "/upload",
@@ -174,5 +180,86 @@ router.post(
         }
     }
 );
+
+// ==========================================
+// DOWNLOAD EVIDENCE DOCUMENTATION PDF
+// ==========================================
+
+router.get("/:evidenceId/pdf", authMiddleware, async (req, res) => {
+    try {
+        const { evidenceId } = req.params;
+
+        const evidence = await prisma.evidence.findUnique({
+            where: {
+                id: evidenceId
+            },
+            include: {
+                control: true,
+                uploadedBy: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
+                }
+            }
+        });
+
+        if (!evidence) {
+            return res.status(404).json({
+                success: false,
+                message: "Evidence not found"
+            });
+        }
+
+        const pdf = new PDFDocument({
+            size: "A4",
+            margin: 48,
+            bufferPages: true,
+            info: {
+                Title: "Evidence Documentation Report",
+                Author: "Acadyn Technologies",
+                Subject: "ISO 27001 Evidence Documentation",
+                Creator: "Acadyn GRC Evidence Testing System"
+            }
+        });
+
+        const safeFileName = `Evidence_Report_${String(evidence.id)
+            .replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
+
+        res.setHeader("Content-Type", "application/pdf");
+
+        res.setHeader(
+            "Content-Disposition",
+            `attachment; filename="${safeFileName}"`
+        );
+
+        pdf.pipe(res);
+
+        try {
+            generateEvidenceReportTemplate(pdf, evidence);
+            pdf.end();
+        } catch (templateError) {
+            console.error(
+                "Evidence PDF template error:",
+                templateError.message
+            );
+
+            pdf.destroy(templateError);
+        }
+
+    } catch (error) {
+        console.error("Evidence PDF generation error:", error.message);
+
+        if (!res.headersSent) {
+            res.status(500).json({
+                success: false,
+                message: "Unable to generate evidence report"
+            });
+        } else {
+            res.destroy(error);
+        }
+    }
+});
 
 export default router;

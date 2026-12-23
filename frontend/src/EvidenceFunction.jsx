@@ -11,6 +11,7 @@ function EvidenceFunction() {
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -120,15 +121,71 @@ function EvidenceFunction() {
     }
   };
 
+  // DOWNLOAD EVIDENCE PDF REPORT
+  const handleDownloadReport = async (item) => {
+    try {
+      setDownloadingId(item.id);
+      setError("");
+      setMessage("");
+
+      const response = await fetch(
+        `${API_URL}/evidence/${item.id}/pdf`,
+        {
+          method: "GET",
+          headers: getAuthHeaders(),
+        }
+      );
+
+      if (!response.ok) {
+        let errorMessage = "Unable to generate evidence PDF report.";
+
+        try {
+          const result = await response.json();
+          errorMessage = result.message || errorMessage;
+        } catch {
+          // Keep default error message.
+        }
+
+        throw new Error(errorMessage);
+      }
+
+      const blob = await response.blob();
+
+      if (!blob.size) {
+        throw new Error("Generated PDF is empty.");
+      }
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `Evidence_Report_${item.id}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+
+      setMessage("Evidence PDF report downloaded successfully!");
+    } catch (err) {
+      setError(err.message || "Unable to download evidence report.");
+    } finally {
+      setDownloadingId("");
+    }
+  };
+
   // FILTER EVIDENCE
   const filteredEvidence = useMemo(() => {
     const searchText = search.toLowerCase();
 
     return evidence.filter((item) => {
       const fileName = (item.originalName || "").toLowerCase();
+
       const controlNumber = (
         item.control?.controlNumber || ""
       ).toLowerCase();
+
       const uploader = (
         item.uploadedBy?.name || ""
       ).toLowerCase();
@@ -235,7 +292,6 @@ function EvidenceFunction() {
 
               <div className="evidence-form-grid">
 
-                {/* CONTROL SELECT */}
                 <div className="evidence-form-group evidence-full-width">
                   <label htmlFor="evidence-control">
                     Select ISO Control
@@ -262,7 +318,6 @@ function EvidenceFunction() {
                   </small>
                 </div>
 
-                {/* FILE INPUT */}
                 <div className="evidence-form-group">
                   <label htmlFor="evidence-file">
                     Evidence Document
@@ -287,7 +342,6 @@ function EvidenceFunction() {
                   </div>
                 </div>
 
-                {/* DESCRIPTION */}
                 <div className="evidence-form-group">
                   <label htmlFor="evidence-description">
                     Evidence Description
@@ -309,7 +363,6 @@ function EvidenceFunction() {
 
               </div>
 
-              {/* SELECTED FILE */}
               {file && (
                 <div className="evidence-selected-file">
                   <span>▤</span>
@@ -338,9 +391,7 @@ function EvidenceFunction() {
               )}
 
               <div className="evidence-form-footer">
-                <p>
-                  * Required fields
-                </p>
+                <p>* Required fields</p>
 
                 <button
                   type="submit"
@@ -402,6 +453,7 @@ function EvidenceFunction() {
                     <th>UPLOADED BY</th>
                     <th>STATUS</th>
                     <th>UPLOAD DATE</th>
+                    <th>REPORT</th>
                   </tr>
                 </thead>
 
@@ -451,12 +503,31 @@ function EvidenceFunction() {
                         </span>
                       </td>
 
+                      <td>
+                        <button
+                          type="button"
+                          className="evidence-report-button"
+                          onClick={() => handleDownloadReport(item)}
+                          disabled={downloadingId === item.id}
+                          title="Download Evidence PDF Report"
+                        >
+                          {downloadingId === item.id ? (
+                            "Generating..."
+                          ) : (
+                            <>
+                              <span>↓</span>
+                              PDF Report
+                            </>
+                          )}
+                        </button>
+                      </td>
+
                     </tr>
                   ))}
 
                   {filteredEvidence.length === 0 && (
                     <tr>
-                      <td colSpan="5">
+                      <td colSpan="6">
                         <div className="evidence-empty-state">
                           <span>▤</span>
 

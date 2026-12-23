@@ -4992,4 +4992,32 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* EVIDENCE PDF REPORT BUTTON */
 
+.evidence-report-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid #d7dee7;
+  border-radius: 7px;
+  background: #f3f5f7;
+  color: #17365d;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.evidence-report-button:hover:not(:disabled) {
+  background: #17365d;
+  border-color: #17365d;
+  color: #ffffff;
+}
+
+.evidence-report-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

@@ -20,10 +20,10 @@ function EvidenceTestingFunction() {
   const API_URL = import.meta.env.VITE_API_URL;
 
   const getAuthHeaders = () => ({
-    Authorization: `Bearer ${sessionStorage.getItem("grc_token")}`,
+    Authorization: `Bearer ${sessionStorage.getItem("grc_token")}`
   });
 
-  // FETCH TESTING DATA
+  // FETCH EVIDENCE, AUDITS AND TEST HISTORY
   const fetchData = async (showLoader = false) => {
     try {
       if (showLoader) setLoading(true);
@@ -36,13 +36,13 @@ function EvidenceTestingFunction() {
         await Promise.all([
           fetch(`${API_URL}/evidence`, { headers }),
           fetch(`${API_URL}/audits`, { headers }),
-          fetch(`${API_URL}/evidence/tests`, { headers }),
+          fetch(`${API_URL}/evidence/tests`, { headers })
         ]);
 
       const [evidenceData, auditData, testsData] = await Promise.all([
         evidenceResponse.json(),
         auditResponse.json(),
-        testsResponse.json(),
+        testsResponse.json()
       ]);
 
       if (
@@ -61,9 +61,19 @@ function EvidenceTestingFunction() {
         );
       }
 
-      setEvidence(evidenceData.data || []);
-      setAudits(auditData.data || []);
-      setTests(testsData.data || []);
+      // Always update the complete evidence dropdown list
+      setEvidence(
+        Array.isArray(evidenceData.data) ? evidenceData.data : []
+      );
+
+      setAudits(
+        Array.isArray(auditData.data) ? auditData.data : []
+      );
+
+      setTests(
+        Array.isArray(testsData.data) ? testsData.data : []
+      );
+
     } catch (err) {
       setError(err.message || "Unable to load testing data.");
     } finally {
@@ -71,8 +81,38 @@ function EvidenceTestingFunction() {
     }
   };
 
+  // AUTOMATIC EVIDENCE SYNCHRONIZATION
   useEffect(() => {
+    // Initial fetch when page opens
     fetchData(true);
+
+    // Refresh evidence every 5 seconds
+    const refreshInterval = setInterval(() => {
+      fetchData(false);
+    }, 5000);
+
+    // Refresh immediately when user returns to this tab
+    const handleFocus = () => {
+      fetchData(false);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchData(false);
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(refreshInterval);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibility
+      );
+    };
   }, []);
 
   // SUBMIT TEST RESULT
@@ -95,13 +135,13 @@ function EvidenceTestingFunction() {
           method: "POST",
           headers: {
             ...getAuthHeaders(),
-            "Content-Type": "application/json",
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({
             result,
             comments,
-            auditId: auditId || null,
-          }),
+            auditId: auditId || null
+          })
         }
       );
 
@@ -118,7 +158,8 @@ function EvidenceTestingFunction() {
       setResult("NEEDS_REVIEW");
       setComments("");
 
-      await fetchData();
+      await fetchData(false);
+
     } catch (err) {
       setError(err.message || "Unable to submit testing result.");
     } finally {
@@ -127,8 +168,14 @@ function EvidenceTestingFunction() {
   };
 
   // SUMMARY COUNTS
-  const passed = tests.filter((test) => test.result === "PASS").length;
-  const failed = tests.filter((test) => test.result === "FAIL").length;
+  const passed = tests.filter(
+    (test) => test.result === "PASS"
+  ).length;
+
+  const failed = tests.filter(
+    (test) => test.result === "FAIL"
+  ).length;
+
   const needsReview = tests.filter(
     (test) => test.result === "NEEDS_REVIEW"
   ).length;
@@ -173,7 +220,7 @@ function EvidenceTestingFunction() {
     return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
-      year: "numeric",
+      year: "numeric"
     });
   };
 
@@ -181,7 +228,7 @@ function EvidenceTestingFunction() {
     const labels = {
       PASS: "Passed",
       FAIL: "Failed",
-      NEEDS_REVIEW: "Needs Review",
+      NEEDS_REVIEW: "Needs Review"
     };
 
     return labels[value] || value || "N/A";
@@ -236,6 +283,7 @@ function EvidenceTestingFunction() {
         </div>
       ) : (
         <>
+
           {/* SUMMARY CARDS */}
           <div className="testing-stats">
 
@@ -301,7 +349,7 @@ function EvidenceTestingFunction() {
 
               <div className="testing-form-grid">
 
-                {/* EVIDENCE */}
+                {/* EVIDENCE DROPDOWN */}
                 <div className="testing-form-group testing-full-width">
                   <label htmlFor="test-evidence">
                     Select Evidence
@@ -314,17 +362,22 @@ function EvidenceTestingFunction() {
                     onChange={(e) => setEvidenceId(e.target.value)}
                     required
                   >
-                    <option value="">Choose evidence to test</option>
+                    <option value="">
+                      Choose evidence to test
+                    </option>
 
                     {evidence.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {item.originalName} - {item.control?.controlNumber || "N/A"}
+                        {item.originalName} -{" "}
+                        {item.control?.controlNumber || "N/A"}
                       </option>
                     ))}
                   </select>
 
                   <small>
-                    Select the document you want to evaluate.
+                    {evidence.length > 0
+                      ? `${evidence.length} uploaded evidence document(s) available for testing. New uploads synchronize automatically.`
+                      : "No uploaded evidence available. Upload a document in Evidence Management first."}
                   </small>
                 </div>
 
@@ -541,6 +594,7 @@ function EvidenceTestingFunction() {
             </div>
 
           </div>
+
         </>
       )}
     </section>
